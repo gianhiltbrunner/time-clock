@@ -1,8 +1,8 @@
 class TimeClock < Formula
   desc "Menu bar app that clocks working time into a CSV with one row per day"
   homepage "https://github.com/gianhiltbrunner/time-clock"
-  url "https://github.com/gianhiltbrunner/time-clock/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "27579c87981597a879b1bc33d229d26094beed1254133a7059cc6676c7967915"
+  url "https://github.com/gianhiltbrunner/time-clock/archive/refs/tags/v1.1.0.tar.gz"
+  sha256 "f28e9c94e456302c0710b6e2dde094f9c654fd6d87bcc28c34e349607caa19d3"
   license "MIT"
   head "https://github.com/gianhiltbrunner/time-clock.git", branch: "main"
 
