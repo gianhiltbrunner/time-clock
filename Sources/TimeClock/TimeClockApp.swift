@@ -37,6 +37,7 @@ struct TimeClockApp: App {
 @MainActor
 final class Model: ObservableObject {
     private static let runningKey = "runningSince"
+    private static let exactKey = "exactHours"
 
     let log = TimeLog(url: FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Documents/time-clock.csv"))
@@ -44,6 +45,11 @@ final class Model: ObservableObject {
     /// Kept in UserDefaults, so a running clock survives a quit or a restart.
     @Published private(set) var runningSince: Date? {
         didSet { UserDefaults.standard.set(runningSince, forKey: Self.runningKey) }
+    }
+    /// Unrounded totals of the days last written, so rounding the file to one decimal loses no time.
+    private var exact: [String: Double] {
+        get { UserDefaults.standard.dictionary(forKey: Self.exactKey) as? [String: Double] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: Self.exactKey) }
     }
     @Published private(set) var now = Date()
     @Published private(set) var lastError: String?
@@ -62,14 +68,14 @@ final class Model: ObservableObject {
     var todayHours: Double {
         let startOfToday = Calendar.current.startOfDay(for: now)
         let running = runningSince.map { max(0, now.timeIntervalSince(max($0, startOfToday))) / 3600 } ?? 0
-        return log.loggedHours(on: now) + running
+        return log.loggedHours(on: now, exact: exact) + running
     }
 
     func toggle() {
         now = Date()
         if let since = runningSince {
             do {
-                try log.add(Session(start: since, end: now))
+                try log.add(Session(start: since, end: now), exact: &exact)
                 lastError = nil
                 runningSince = nil
             } catch {

@@ -14,7 +14,7 @@ public struct Session: Equatable {
 }
 
 /// The CSV file with one row per day, `date,hours`: the summed time the clock ran that day,
-/// in local time. Every stop adds its session to the row of its day.
+/// in local time, to one decimal. Every stop adds its session to the row of its day.
 public struct TimeLog {
     public static let header = "date,hours"
 
@@ -40,23 +40,47 @@ public struct TimeLog {
     }
 
     /// Adds a session to the totals of its day (or days) and rewrites the file, sorted by date.
-    public func add(_ session: Session) throws {
+    ///
+    /// The file holds hours to one decimal. `exact` carries the unrounded totals of the days
+    /// this call wrote, so many short sessions on one day do not lose time to rounding. A day
+    /// whose row no longer matches its exact total (edited by hand) starts from the file.
+    public func add(_ session: Session, exact: inout [String: Double]) throws {
         var totals = readTotals()
+        var written: [String: Double] = [:]
         for part in splitAtMidnight(session) {
-            totals[dayKey(part.start), default: 0] += part.duration / 3600
+            let key = dayKey(part.start)
+            let base = written[key] ?? Self.consistent(exact[key], with: totals[key]) ?? totals[key] ?? 0
+            written[key] = base + part.duration / 3600
+            totals[key] = written[key]
         }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(render(totals).utf8).write(to: url, options: .atomic)
+        exact = written
     }
 
-    /// Hours logged for the day that contains `day`.
-    public func loggedHours(on day: Date) -> Double {
-        readTotals()[dayKey(day)] ?? 0
+    /// Adds a session without keeping exact totals.
+    public func add(_ session: Session) throws {
+        var exact: [String: Double] = [:]
+        try add(session, exact: &exact)
+    }
+
+    /// Hours logged for the day that contains `day`: the exact total when it still matches the file.
+    public func loggedHours(on day: Date, exact: [String: Double] = [:]) -> Double {
+        let key = dayKey(day)
+        let file = readTotals()[key]
+        return Self.consistent(exact[key], with: file) ?? file ?? 0
+    }
+
+    public static func rounded(_ hours: Double) -> Double { (hours * 10).rounded() / 10 }
+
+    private static func consistent(_ exact: Double?, with file: Double?) -> Double? {
+        guard let exact, let file, abs(rounded(exact) - file) < 0.001 else { return nil }
+        return exact
     }
 
     func render(_ totals: [String: Double]) -> String {
         let rows = totals.keys.sorted().map { key in
-            key + "," + String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), totals[key]!)
+            key + "," + String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), Self.rounded(totals[key]!))
         }
         return ([Self.header] + rows).map { $0 + "\n" }.joined()
     }

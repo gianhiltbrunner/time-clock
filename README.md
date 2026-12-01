@@ -1,12 +1,13 @@
 # Time Clock
 
 A macOS menu bar app that tracks working time with a single Start/Stop toggle and keeps
-one row per day in a CSV file: the summed time the clock ran that day.
+one row per day in a CSV file: the summed time the clock ran that day, in hours to one
+decimal.
 
 ```
 date,hours
-2026-12-01,8.25
-2026-12-02,1.00
+2026-12-01,8.3
+2026-12-02,1.0
 ```
 
 While the clock runs, the menu bar shows today's total, so a stop and a new start carry on
@@ -38,6 +39,9 @@ Update with `brew upgrade time-clock`.
 - **File**: `~/Documents/time-clock.csv`, created on the first stop. Each stop adds the
   session to the row of its day; rows stay sorted by date. *Open CSV* and *Show CSV in
   Finder* are in the menu.
+- **Rounding**: the file holds one decimal. The app keeps the exact total of the current
+  day in its preferences, so many short sessions lose no time to rounding. A row you edit
+  by hand wins over that exact total.
 - **Midnight**: a session that runs past midnight is split between the two days.
 - **Quit or restart**: the start time of a running clock is kept in the app's preferences
   (`defaults read io.github.gianhiltbrunner.time-clock`), so the session continues after a
